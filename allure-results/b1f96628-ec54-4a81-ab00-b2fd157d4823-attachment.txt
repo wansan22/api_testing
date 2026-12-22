@@ -1,0 +1,5 @@
+Attempt: 1
+Method: GET
+URL: https://petstore.swagger.io/v2/store/order/89266
+Status: 200 OK
+Request body: <none>

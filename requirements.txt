@@ -2,3 +2,10 @@ requests~=2.23.0
 pytest~=6.1.2
 allpairspy~=2.5.1
 PyYAML~=6.0.1
+установил ещё эти зависимости allure-pytest      jsonschema
+.\.venv\Scripts\python.exe -m pytest api_testing\test_petstore.py -v --alluredir=allure-results команда выгрузки
+Remove-Item .\allure-results\* -Force -ErrorAction SilentlyContinue команда для удаления выгрузки
+Get-ChildItem .\allure-results\*-result.json | ForEach-Object {
+    $j = Get-Content $_.FullName | ConvertFrom-Json
+    [PSCustomObject]@{ name = $j.name; status = $j.status }
+} проверка на артефакты

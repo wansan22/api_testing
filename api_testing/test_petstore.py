@@ -1,7 +1,10 @@
-import time
+import allure
 import pytest
+from models.store import OrderModel
+from models.user import UserModel
 from store_requests import StoreRequests
 from user_requests import UserRequests
+from utils.schema import validate_json_schema
 
 
 class BaseApiTest:
@@ -13,63 +16,66 @@ class BaseApiTest:
         self.store_api = StoreRequests(self.BASE_URL)
 
 
+@allure.feature("Petstore API")
+@allure.story("User CRUD")
 class TestUserApi(BaseApiTest):
+    @allure.title("Create, delete and verify 404 for user")
     def test_user_crud(self):
-        suffix = int(time.time())
-        username = f"qa_user_{suffix}"
-        payload = {
-            "id": suffix % 1_000_000,
-            "username": username,
-            "firstName": "Kirill",
-            "lastName": "Test",
-            "email": "qa@example.com",
-            "password": "secret",
-            "phone": "1234567890",
-            "userStatus": 1,
-        }
+        user = UserModel()
+        payload = user.model_dump(by_alias=True)
 
         created = False
         try:
-            resp = self.user_api.create_user(payload)
-            assert resp.status_code == 200
-            created = True
+            with allure.step(f"Create user {user.username}"):
+                resp = self.user_api.create_user(payload)
+                assert resp.status_code == 200
+                created = True
 
-            resp = self.user_api.delete_user(username, expected_error=True)
-            assert resp.status_code in (200, 404)
-            created = False
+            with allure.step(f"Delete user {user.username}"):
+                resp = self.user_api.delete_user(user.username, expected_error=True)
+                assert resp.status_code in (200, 404)
+                created = False
 
-            resp = self.user_api.get_user(username, expected_error=True)
-            assert resp.status_code == 404
+            with allure.step(f"Verify user {user.username} is not found"):
+                resp = self.user_api.get_user(user.username, expected_error=True)
+                assert resp.status_code == 404
         finally:
             if created:
-                resp = self.user_api.delete_user(username, expected_error=True)
-                assert resp.status_code in (200, 404)
+                with allure.step(f"Cleanup user {user.username}"):
+                    resp = self.user_api.delete_user(user.username, expected_error=True)
+                    assert resp.status_code in (200, 404)
 
 
+@allure.feature("Petstore API")
+@allure.story("Store CRUD")
 class TestStoreApi(BaseApiTest):
+    @allure.title("Inventory check and Order CRUD with Pydantic validation")
     def test_store_crud(self):
-        resp = self.store_api.get_inventory()
-        assert resp.status_code == 200
-        assert isinstance(resp.json(), dict)
+        with allure.step("Get store inventory"):
+            resp = self.store_api.get_inventory()
+            assert resp.status_code == 200
+            assert isinstance(resp.json(), dict)
 
-        order_id = (int(time.time()) % 100_000) + 10_000
-        payload = {
-            "id": order_id,
-            "petId": 1,
-            "quantity": 1,
-            "shipDate": "2026-12-21T11:48:00.000Z",
-            "status": "placed",
-            "complete": True,
-        }
+        order = OrderModel(pet_id=1, status="placed", complete=True)
+        payload = order.model_dump(by_alias=True)
 
         try:
-            resp = self.store_api.create_order(payload)
-            assert resp.status_code == 200
-            assert resp.json()["id"] == order_id
+            with allure.step(f"Create order {order.id}"):
+                resp = self.store_api.create_order(payload)
+                assert resp.status_code == 200
+                body = resp.json()
+                validate_json_schema(body, OrderModel.model_json_schema(), "OrderModel")
+                parsed_order = OrderModel.model_validate(body)
+                assert parsed_order.id == order.id
 
-            resp = self.store_api.get_order(order_id)
-            assert resp.status_code == 200
-            assert resp.json()["status"] == "placed"
+            with allure.step(f"Get order {order.id}"):
+                resp = self.store_api.get_order(order.id)
+                assert resp.status_code == 200
+                body = resp.json()
+                validate_json_schema(body, OrderModel.model_json_schema(), "OrderModel")
+                parsed_order = OrderModel.model_validate(body)
+                assert parsed_order.status == "placed"
         finally:
-            resp = self.store_api.delete_order(order_id, expected_error=True)
-            assert resp.status_code in (200, 404)
+            with allure.step(f"Cleanup order {order.id}"):
+                resp = self.store_api.delete_order(order.id, expected_error=True)
+                assert resp.status_code in (200, 404)

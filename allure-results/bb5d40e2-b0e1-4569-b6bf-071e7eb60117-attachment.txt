@@ -1,0 +1,12 @@
+Attempt: 1
+Method: POST
+URL: https://petstore.swagger.io/v2/store/order
+Status: 200 OK
+Request body: {
+  "id": 89266,
+  "petId": 1,
+  "quantity": 1,
+  "shipDate": "2026-12-22T15:26:17.000+0000",
+  "status": "placed",
+  "complete": true
+}

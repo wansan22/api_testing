@@ -1,0 +1,5 @@
+Attempt: 1
+Method: GET
+URL: https://petstore.swagger.io/v2/user/u_SLycs5sm
+Status: 404 Not Found
+Request body: <none>

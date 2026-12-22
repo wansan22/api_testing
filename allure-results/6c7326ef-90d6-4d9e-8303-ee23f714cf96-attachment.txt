@@ -1,0 +1,14 @@
+Attempt: 1
+Method: POST
+URL: https://petstore.swagger.io/v2/user
+Status: 200 OK
+Request body: {
+  "id": 68692,
+  "username": "u_SLycs5sm",
+  "firstName": "Name_heXsEF",
+  "lastName": "Last_JBLCa1",
+  "email": "aqRJYt@example.com",
+  "password": "pwd_kctpYkoq9U",
+  "phone": "+1-555-3499",
+  "userStatus": 1
+}
