@@ -4,18 +4,25 @@ import pprint
 
 class BaseRequest:
     def __init__(self, base_url):
-        self.base_url = base_url
-        # set headers, authorisation etc
+        self.base_url = base_url.rstrip('/')
+        self.headers = {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+        }
 
     def _request(self, url, request_type, data=None, expected_error=False):
         stop_flag = False
-        while not stop_flag:
+        attempts = 0
+        while not stop_flag and attempts < 3:
+            attempts += 1
             if request_type == 'GET':
-                response = requests.get(url)
+                response = requests.get(url, headers=self.headers, timeout=10)
             elif request_type == 'POST':
-                response = requests.post(url, data=data)
+                response = requests.post(url, headers=self.headers, json=data, timeout=10)
+            elif request_type == 'PUT':
+                response = requests.put(url, headers=self.headers, json=data, timeout=10)
             else:
-                response = requests.delete(url)
+                response = requests.delete(url, headers=self.headers, timeout=10)
 
             if not expected_error and response.status_code == 200:
                 stop_flag = True
@@ -28,41 +35,29 @@ class BaseRequest:
         pprint.pprint(response.status_code)
         pprint.pprint(response.reason)
         pprint.pprint(response.text)
-        pprint.pprint(response.json())
+        try:
+            pprint.pprint(response.json())
+        except ValueError:
+            pprint.pprint('<non-json response>')
         pprint.pprint('**********')
         return response
 
-    def get(self, endpoint, endpoint_id, expected_error=False):
-        url = f'{self.base_url}/{endpoint}/{endpoint_id}'
+    def get(self, endpoint, endpoint_id='', expected_error=False):
+        url = f'{self.base_url}/{endpoint}/{endpoint_id}'.rstrip('/')
         response = self._request(url, 'GET', expected_error=expected_error)
-        return response.json()
+        return response
 
-    def post(self, endpoint, endpoint_id, body):
-        url = f'{self.base_url}/{endpoint}/{endpoint_id}'
+    def post(self, endpoint, body, endpoint_id=None):
+        url = f'{self.base_url}/{endpoint}' if endpoint_id is None else f'{self.base_url}/{endpoint}/{endpoint_id}'
         response = self._request(url, 'POST', data=body)
-        return response.json()['message']
+        return response
 
-    def delete(self, endpoint, endpoint_id):
+    def put(self, endpoint, endpoint_id, body):
+        url = f'{self.base_url}/{endpoint}' if endpoint_id is None else f'{self.base_url}/{endpoint}/{endpoint_id}'
+        response = self._request(url, 'PUT', data=body)
+        return response
+
+    def delete(self, endpoint, endpoint_id, expected_error=False):
         url = f'{self.base_url}/{endpoint}/{endpoint_id}'
-        response = self._request(url, 'DELETE')
-        return response.json()['message']
-
-
-BASE_URL_PETSTORE = 'https://petstore.swagger.io/v2'
-base_request = BaseRequest(BASE_URL_PETSTORE)
-
-pet_info = base_request.get('pet', 1)
-pprint.pprint(pet_info)
-pass
-
-data = {'name': 'Barsic'}
-pet_id = base_request.post('pet', 1, data)
-pet_info = base_request.get('pet', pet_id)
-assert data['name'] == pet_info['name']
-pass
-
-request_id = base_request.delete('pet', 1)
-pet_info = base_request.get('pet', request_id, expected_error=True)
-pprint.pprint(pet_info)
-
-
+        response = self._request(url, 'DELETE', expected_error=expected_error)
+        return response

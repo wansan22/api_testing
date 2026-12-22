@@ -18,7 +18,7 @@
 '{"id":1,"category":{"id":1,"name":"string"},"name":"Barsic","photoUrls":["string"],"tags":[{"id":1,"name":"string"}],"status":"available"}'
 '**********'
 'DELETE example'
-200
+
 'OK'
 '{"code":200,"type":"unknown","message":"1"}'
 'GET 1'
